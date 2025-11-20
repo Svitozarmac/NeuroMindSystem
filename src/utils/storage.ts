@@ -47,7 +47,9 @@ export const loadAppState = (): AppState => {
     studies: loadStudies(),
     lastUpdated: loadLastUpdated(),
     actualUsage: loadActualUsage(),
-    studyComments: loadStudyComments()
+    studyComments: loadStudyComments(),
+    dataSource: 'csv',
+    isReadOnly: false
   };
 };
 

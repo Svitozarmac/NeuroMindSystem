@@ -191,9 +191,6 @@ const ChangesHistoryPage = () => {
                 <thead className="bg-gray-50 sticky top-0 z-10">
                   <tr>
                     {columns.map((column) => {
-                      // Map column types
-                      const columnType = column.id === 'timestamp' ? 'date' : 'text';
-                      
                       return (
                         <FilterableColumnHeader
                           key={column.id}

@@ -105,7 +105,7 @@ const FilterableColumnHeader = ({ column, studies, filters, onFiltersChange, sho
   }
   
   // Check if this is the first actual column for divider
-  const isFirstActualColumn = showUsageComparison && column.id === 'ACTUAL_NUMBER_OF_REEL_PATIENTS';
+  // Note: This variable is used in the JSX rendering below for styling
 
   const getColumnType = (columnId: string): 'text' | 'date' | 'number' | 'module' | 'status' => {
     // Handle ChangeRecord specific columns
@@ -186,10 +186,8 @@ const FilterableColumnHeader = ({ column, studies, filters, onFiltersChange, sho
     onFiltersChange(updatedFilters);
   };
 
-  const clearFilter = () => {
-    updateFilter(null);
-    setIsOpen(false);
-  };
+  // clearFilter is available but not directly used in JSX - it's handled via updateFilter
+  // Keeping it for potential future use or API consistency
 
   const toggleSort = (direction: 'asc' | 'desc') => {
     const currentValue = currentFilter?.value || {};

@@ -1,4 +1,4 @@
-import { Upload, LogOut, User, Database, FileText, Lock } from 'lucide-react';
+import { Upload, LogOut, User, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useDataSource } from '../../context/DataSourceContext';
 
@@ -8,7 +8,7 @@ interface HeaderProps {
 
 const Header = ({ onUploadCSV }: HeaderProps) => {
   const { user, logout } = useAuth();
-  const { dataSource, setDataSource, isDatabaseMode, isCSVMode, isReadOnly } = useDataSource();
+  const { dataSource, setDataSource, isCSVMode, isReadOnly } = useDataSource();
 
   return (
     <header className="bg-white border-b border-gray-200 shadow-sm">

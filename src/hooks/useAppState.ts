@@ -4,7 +4,7 @@ import { useDataSource } from '../context/DataSourceContext';
 import { databaseService } from '../services/databaseService';
 
 export const useAppState = () => {
-  const { dataSource, isDatabaseMode, isCSVMode, isReadOnly } = useDataSource();
+  const { isDatabaseMode, isCSVMode, isReadOnly } = useDataSource();
   
   const [appState, setAppState] = useState<AppState>(() => {
     return {
