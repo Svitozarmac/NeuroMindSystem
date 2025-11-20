@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Sticky column shadow separator - uses ::after pseudo-element for reliable rendering */
+.sticky-column-shadow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -1px;
+  bottom: 0;
+  width: 8px;
+  background: linear-gradient(to right, 
+    rgba(30, 41, 59, 0.12) 0%,
+    rgba(30, 41, 59, 0.05) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 100;
+}
+
+.sticky-column-shadow-header::after {
+  box-shadow: 6px 0 10px -8px rgba(30, 41, 59, 0.25);
+}
+
+.sticky-column-shadow-cell::after {
+  box-shadow: 5px 0 9px -7px rgba(30, 41, 59, 0.2);
+}
