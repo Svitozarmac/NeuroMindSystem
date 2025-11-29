@@ -1,0 +1,24 @@
+[project]
+name = "nms_ai_agents"
+version = "0.1.0"
+description = "nms_ai_agents using crewAI"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "crewai[tools]==1.4.1"
+]
+
+[project.scripts]
+nms_ai_agents = "nms_ai_agents.main:run"
+run_crew = "nms_ai_agents.main:run"
+train = "nms_ai_agents.main:train"
+replay = "nms_ai_agents.main:replay"
+test = "nms_ai_agents.main:test"
+run_with_trigger = "nms_ai_agents.main:run_with_trigger"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"

@@ -25,7 +25,9 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.76.1",
     "autoprefixer": "^10.4.21",
+    "cors": "^2.8.5",
     "dotenv": "^17.2.3",
+    "express": "^5.1.0",
     "lucide-react": "^0.546.0",
     "openai": "^6.8.0",
     "papaparse": "^5.5.3",

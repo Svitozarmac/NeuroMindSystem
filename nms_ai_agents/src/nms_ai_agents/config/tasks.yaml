@@ -1,0 +1,641 @@
+research_medical_news:
+  description: >
+    Search and analyze the latest dementia-related medical research, clinical trials, 
+    and treatment developments from reputable medical sources. Focus on:
+    - New diagnostic techniques and biomarkers
+    - Clinical trial results and drug developments
+    - Evidence-based treatment guidelines
+    - Neuroimaging advances
+    - Professional practice recommendations
+    
+    Time frame: Last 30 days
+    Minimum sources: 5 reputable medical sources
+    
+    Input: None (autonomous web research)
+
+  expected_output: >
+    A structured JSON object containing:
+    {
+      "articles": [
+        {
+          "id": "article_001",
+          "title": "article title",
+          "source": {
+            "name": "source name",
+            "url": "source URL",
+            "favicon": "favicon URL or null",
+          }, 
+          "publishedDate": "ISO 8601 date",
+          "summary": "2-3 sentence clinical summary",
+          "relevance": "why this matters to healthcare professionals",
+          "evidenceLevel": {
+            "type": "peer-reviewed|clinical-trial|guideline|news",
+            "badge": "Display text",
+            "color": "badge color for UI"
+          }
+        }
+      ], 
+      "topDevelopments": ["3-5 key takeaways for medical professionals"]
+    }
+
+  agent: medical_researcher
+  dependencies: []
+  
+
+research_patient_news:
+    description: >
+      Search and curate dementia-related news that is practical and supportive for patients and caregivers.
+      Focus on: 
+      - Lifestyle tips and coping strategies
+      - Support resources and community programs
+      - Patient stories and hopeful developments
+      - Caregiver advice and self-care
+      - Accessible explanations of new treatments
+      
+      Time frame: Last 30 days
+      Minimum sources: 5 patient-focused sources
+      
+      Input: None (autonomous web research)
+
+    expected_output: >
+      A structured JSON object containing:
+      {
+        "articles": [
+          {
+            "id": "article_001",
+            "title": "article title (patient-friendly)",
+            "source": {
+             "name": "source name",
+             "url": "source URL"
+            },
+            "publishedDate": "ISO 8601 date",
+            "summary": "2-3 sentences in plain language",
+            "actionableTip": "what readers can do with this information",
+            "tone": "hopeful|practical|supportive"
+          }
+        ],
+        "keyMessages": ["3-5 encouraging takeaways for patients/carers"]
+      }
+
+    agent: patient_researcher
+    dependencies: []
+
+calculate_dementia_risk:
+  description: >
+    Calculate personalized dementia risk by analyzing speech data and
+    querying an LLM for comprehensive risk assessment. Process:
+    
+    STEP 1: Gather and structure patient data from the source:
+    
+    SPEECH ANALYSIS RESULTS (from NMS-Mobile recording):
+    The following features are extracted from patient speech recordings:
+    - id: Patient unique identifier
+    - target: Ground truth label (0 = non-dementia, 1 = dementia) - used for training only
+    - PAR: Participant speech transcription (full text with phonological markers)
+      * Contains actual spoken words with annotations:
+      * &um, &uh = filled pauses (hesitation markers)
+      * (g) = omitted sounds (e.g., "runnin(g)" = "running" with g-dropping)
+      * &hm = vocalized pauses
+      * Preserves disfluencies and natural speech patterns
+    
+    - MORPH_PAR: Morphological annotation string (CHAT/CLAN format)
+      * Part-of-speech tags for each word
+      * Examples: n|water (noun), v|see (verb), pro:sub|she (subject pronoun)
+      * Morphological markers: part|spill-PRESP (present participle)
+      * Compounds and derivational morphology indicated
+      * Format: pos|word-FEATURES separated by spaces
+    
+    - GRA_PAR: Grammatical/syntactic dependency annotation string
+      * Dependency relations between words
+      * Format: INDEX|PARENT_INDEX|RELATION
+      * Examples: 1|0|INCROOT (root of utterance), 2|4|SUBJ (subject relation)
+      * Syntactic roles: SUBJ, OBJ, DET, AUX, COMP, JCT (adjunct), etc.
+      * Captures sentence structure complexity
+    
+    - word_count: Total number of words spoken (from PAR)
+    - unique_ratio: Ratio of unique words to total words (vocabulary richness)
+    - avg_sent_len: Average sentence length (syntactic complexity indicator)
+    - uh_count: Number of "&uh" fillers in PAR (hesitation marker)
+    - um_count: Number of "&um" fillers in PAR (hesitation marker)
+    
+    STEP 2: Create structured LLM prompt with speech transcript and annotations:
+    
+    "You are a dementia risk assessment specialist analyzing speech patterns using detailed linguistic annotations. 
+    Based on the patient's speech transcript (PAR), morphological annotations (MORPH_PAR), and grammatical structure (GRA_PAR),
+    calculate a dementia risk score (0-100%) and identify the top 5 contributing speech-based risk indicators.
+    
+    PATIENT SPEECH ANALYSIS:
+    - Patient ID: [id]
+    - Speech Transcript (PAR): [full text of patient's spoken response with markers]
+      Example: "mhm. &hm well she's &um spillin(g) the water from from it's it's runnin(g) over rather. in the the youngsters are are &uh getting the jam..."
+      Note: &um/&uh = fillers, (g) = dropped sounds, repetitions visible
+    
+    - Morphological Annotation (MORPH_PAR): [linguistic tags for each word]
+      Example: "co|mhm=yes . co|well pro:sub|she~aux|be part|spill-PRESP det:art|the
+      n|water pro:per|it~aux|be part|run-PRESP adv|over adv|rather..."
+      Note: Shows part-of-speech tags, morphological complexity, verb forms
+      
+    - Grammatical Structure (GRA_PAR): [dependency parse annotations]
+      Example: "1|0|INCROOT 2|1|PUNCT 1|4|COM 2|4|SUBJ 3|4|AUX 4|0|ROOT 5|6|DET
+      6|4|OBJ 7|4|JCT 8|7|POBJ..."
+      Note: Shows syntactic dependencies, sentence structure complexity
+    
+    - Total Word Count: [value] - speech productivity
+    - Unique Word Ratio: [value] - vocabulary diversity (0-1 scale)
+    - Average Sentence Length: [value] - syntactic complexity
+    - '&uh' Filler Count: [value] - hesitation marker from PAR
+    - '&um' Filler Count: [value] - word-finding difficulty marker from PAR
+    
+    INTERPRETATION GUIDELINES:
+    
+    PAR Analysis:
+      - Count repetitions (e.g., "from from", "it's it's", "are are")
+      - Identify incomplete sentences or abandoned phrases (e.g., "and the mother is &uh the water
+        is and his chair is slippin(g) out from")
+      - Note filler frequency and placement (&um, &uh, &hm)
+      - Observe phonological simplifications (e.g., runnin(g), spillin(g))
+      - Assess narrative coherence and topic maintenance
+  
+    MORPH_PAR Analysis
+    - Count variety of part-of-speech tags used (n, v, adj, adv, det, pro, etc.)
+    - Assess morphological complexity (e.g., PRESP for -ing forms, derivations)
+    - Note predominance of simple vs complex forms
+    - Lower morphological diversity suggests reduced linguistic flexibility
+    
+    GRA_PAR Analysis:
+    - Count depth of syntactic dependencies (how many levels)
+    - Identify incomplete dependency structures (broken chains)
+    - Note predominance of simple relations (SUBJ, OBJ, DET) vs complex (COMP, JCT)
+    - Assess proportion of root-level utterances (INCROOT) indicating fragmented speech
+    - Lower syntactic complexity suggests reduced language processing capacity
+    
+    Quantitative Metrics:
+    - Lower unique_ratio indicates repetitive language (vocabulary limitation)
+    - Shorter avg_sent_len suggests simpler sentence structures
+    - Higher uh_count and um_count indicate word-finding difficulties
+    - Lower word_count may indicate reduced speech productivity
+    
+    Provide:
+    1. Risk score (0-100%) with confidence level
+    2. Risk category (Low/Moderate/High) - Use only these three categories:
+      * Low Risk: 0-33%
+      * Moderate Risk: 34-66%
+      * High Risk: 67-100% 
+    3. Top 5 speech-based contributing factors with explanations (cite examples from PAR, patterns from
+      MORPH_PAR, structures from GRA_PAR)
+    4. Any protective linguistic patterns if present
+    5. Brief reasoning for the risk assessment based on transcript content, morphological complexity,
+    and syntactic structure"
+    
+    STEP 3: Query Ollama LLM with structured prompt
+    
+    STEP 4: Parse LLM response and extract:
+      - Risk score and confidence
+      - Risk category
+      - Speech-based contributing factors (ranked by importance)
+      - Any protective speech patterns
+      - Reasoning summary
+    
+    Input:
+    {
+      "patient_id": "S191",
+      "speech_data": {
+        "id": "S191",
+        "target": 1,
+        "PAR": "mhm . &hm well she's &um spillin(g) the water from from it's it's runnin(g) over rather . in the the youngsters are are &uh getting the jam and in the meantime he's tiltin(g) his chair hm ? he is he's he's trying to get the cake down and then and the mother is &uh the water is and his chair is slippin(g) out from",
+        "MORPH_PAR": "adv|on prep|in det:art|the n|picture . co|mhm=yes . co|well pro:sub|she~aux|be part|spill-PRESP det:art|the n|water pro:per|it~aux|be part|run-PRESP adv|over adv|rather . prep|in det:art|the det:art|the n|youngster-PL aux|be coord|and prep|in det:art|the n|meantime pro:sub|he~aux|be pro:indef|anything post|else ? co|hm ? comp|that pro:per|you v|see n:gerund|go-PRESP adv|on prep|in pro:sub|he~aux|be part|try-PRESP inf|to v|get det:art|the n|cake det:art|the n|water aux|be part|run-PRESP adv|over pro:rel|which coord|and det:art|the n|stool aux|be part|slip-PRESP adv|out co|okay . pro:dem|that~cop|be adj|fine .",
+        "GRA_PAR": "1|0|INCROOT 2|1|JCT 3|4|DET 4|2|POBJ 5|1|PUNCT 1|0|INCROOT 2|1|PUNCT 1|4|COM 2|4|SUBJ 3|4|AUX 4|0|ROOT 5|6|DET 6|4|OBJ 7|4|JCT 8|7|POBJ 1|3|SUBJ 2|3|AUX 3|0|ROOT 4|3|JCT 5|3|JCT 6|3|PUNCT 1|6|JCT 2|4|DET 3|4|DET 4|1|POBJ 5|6|AUX 6|0|ROOT 7|8|DET 8|6|OBJ 1|7|LINK 2|7|JCT 3|4|DET 4|2|POBJ 5|7|SUBJ 6|7|AUX 7|0|ROOT 8|9|DET 1|0|INCROOT 2|1|PQ 3|1|PUNCT 1|0|INCROOT 2|1|PUNCT 1|3|LINK 2|3|SUBJ 3|0|ROOT 4|3|OBJ 5|3|JCT 6|3|JCT 7|8|DET 8|6|POBJ 1|3|SUBJ 2|3|AUX 3|0|ROOT 4|5|INF 5|3|COMP 6|8|DET 7|8|MOD 8|5|OBJ 1|2|DET 2|4|SUBJ 3|4|AUX 4|0|ROOT 5|4|JCT 6|10|LINK 7|10|SUBJ 8|10|AUX 1|5|LINK 2|3|DET 3|5|SUBJ 4|5|AUX 5|0|ROOT 6|5|JCT 7|5|JCT 8|7|JCT 1|0|INCROOT 2|1|PUNCT 1|2|SUBJ 2|0|ROOT 3|2|PRED 4|2|PUNCT",
+        "word_count": 67,
+        "unique_ratio": 0.597014925373134,
+        "avg_sent_len": 21.6666666666666,
+        "uh_count": 2,
+        "um_count": 1
+      }
+    }
+
+  expected_output: >
+    A structured JSON object containing LLM-derived risk assessment based on speech transcript (PAR),
+    morphological annotations (MORPH_PAR), grammatical structure (GRA_PAR), and extracted features:
+    {
+      "patientId": "S128",
+      "riskScore": 78,
+      "confidenceLevel": "high",
+      "riskLevel": "High",
+      "speechBasedContributingFactors": [
+        {
+          "rank": 1, 
+          "feature": "Severe word and phrase repetitions indicating language production difficulties",
+          "metric": "Multiple repetitions observed in PAR: 'from from', 'it's it's', 'are are', 'he's he's he's'",
+          "transcriptEvidence": "PAR shows: 'from from', 'it's it's', 'are are', 'he's he's he's'",
+          "linguisticAnnotation": "MORPH_PAR shows repeated determiners and pronouns without added information",
+          "explanation": "Excessive within-utterance repetitions indicate difficulties in fluent language
+            production, a characteristic marker of language impairment in dementia. The repetitions occur across 
+            multiple word classes (determiners, pronouns, prepositions) suggesting a systemic production deficit rather than
+            isolated hesitations.",
+          "impact": "very high"
+        },
+        {
+          "rank": 2,
+          "feature": "Incomplete and abandoned sentence structures",
+          "metric": "Multiple fragmentary utterances visible in PAR and GRA_PAR",
+          "transcriptEvidence": "PAR: 'and the mother is &uh the water is and his chair is slippin(g) out from' - three abandoned sentence starts",
+          "linguisticAnnotation": "GRA_PAR shows multiple INCROOT markers indicating fragmented, non-cohesive utterance structure; broken dependency chains",
+          "explanation": "Patient repeatedly initiates sentences but fails to complete them, instead restarting
+            with new subjects ('mother', 'water', 'chair'). This pattern of false starts and abandoned structures
+            indicates difficulty maintaining syntactic planning and sentence-level organization.",
+          "impact": "very high"
+        },
+        {
+          "rank": 3,
+          "feature": "Reduced morphological complexity with simplified verb forms",
+          "metric": "MORPH_PAR analysis shows predominance of basic present participles (PRESP) and simple auxiliary structures",
+          "transcriptEvidence": "PAR consistently uses simplified -in(g) forms: 'spillin(g)', 'runnin(g)', 'tiltin(g)', 'slippin(g)' with g-dropping",
+          "linguisticAnnotation": "MORPH_PAR: 'part|spill-PRESP', 'part|run-PRESP', 'part|slip-PRESP' - limited to progressive aspect; few complex morphological forms; aux|be + part|VERB pattern predominates",
+          "explanation": "Patient demonstrates reduced morphological diversity, relying heavily on simple present progressive constructions (be + -ing) with phonological simplification (g-dropping). This suggests difficulty accessing or producing more complex verb morphology.",
+          "impact" : "high"
+        },
+        {
+          "rank": 4,
+          "feature": "Low vocabulary diversity with repetitive lexical choices",
+          "metric": "unique_ratio: 0.597 (approximately 60% unique words; typical = 75-85%); word_count: 67",
+          "transcriptEvidence": "PAR shows repeated use of basic verbs and determiners; limited vocabulary range for picture description task",
+          "linguisticAnnotation": "MORPH_PAR shows repetitive part-of-speech patterns: multiple instances of 'det:art|the', 'pro:sub|he', 'aux|be' without lexical variety",
+          "explanation": "Only 60% vocabulary diversity indicates significant word repetition and limited lexical access. Combined with modest word count, this suggests difficulty accessing varied vocabulary for describing visible scene elements.",
+          "impact": "high"
+        },
+        {
+          "rank": 5,
+          "feature": "Filler words and hesitation markers",
+          "metric": "uh_count: 2, un_count: 1, plus &hm markers in PAR; 3 total hesitation markers in 67 words",
+          "transcriptEvidence": "PAR: '&hm well she's &um spillin(g)', '&uh getting the jam', '&uh the water is'",
+          "linguisticAnnotation": "MORPH_PAR tags these as co|mhm, co|well (coordinators/hesitations) interrupting sentence flow",
+          "explanation": 'While filler count is moderate, their placement before key content words suggests word-finding difficulties. When combined with repetitions and abandonments, indicates broader language production challenges.", 
+          "impact": "moderate-high"
+        }
+      ],
+      "protective_speech_patterns": [
+        {
+          "feature": "Adequate speech productivity for task completion",
+          "metric": "word-count: 67 words; avg_sent_len: 21.67 words",
+          "transcriptEvidence": "Patient produced sufficient verbal output to describe content despite difficulties",
+          "linguisticAnnotation": "GRA_PAR shows some complex dependency structures attempted, indicating effort to produce elaborate descriptions",
+          "explanation": "Patient maintained engagement with the task and produced a reasonable quantity of speech. Longer average sentence length suggests attempts at complex descriptions, though execution was impaired.",
+          "benefit": "low-moderate"
+        },
+        { 
+          "feature": "Appropriate morphological forms when produced",
+          "metric": "Present participles correctly formed (despite g-dropping)",
+          "transcriptEvidence": "PAR: 'spillin(g)', 'runnin(g)', 'getting', 'trying' - correct verb forms",
+          "linguisticAnnotation": "MORPH_PAR shows correct part|VERB-PRESP structures; grammatical forms maintained",
+          "explanation": "When patient does produce verb forms, the morphological structure is appropriate. G-dropping is a phonological variation, not a grammatical error.",
+          "benefit": "low"
+        }
+      ],
+      "llm_reasoning": "Speech analysis reveals multiple severe linguistic markers consistent with significant cognitive decline affecting language production. The transcript shows a pattern of repetitions ('from from', 'it's it's', 'are are', 'he's he's he's'), abandoned sentence structures ('and the mother is &uh the water is and his chair is slippin(g) out from'), and limited lexical diversity (60% unique ratio). The morphological annotation confirms reduced complexity with predominantly simple progressive verb forms and repetitive part-of-speech patterns. The grammatical structure shows fragmented utterances with multiple incomplete dependency chains. While the patient maintains task engagement and adequate speech quantity, the quality markers—particularly the severe repetitions and abandoned structures—indicate substantial language production deficits characteristic of moderate-stage dementia affecting Broca's area and executive language functions.",
+      "data_source": "PAR_transcript_with_MORPH_and_GRA_annotations",
+      "timestamp": "2025-11-19T14:30:00Z",
+      "raw_features": {
+        "PAR_length": 67,
+        "MORPH_PAR_tokens": 89,
+        "GRA_PAR_dependencies": 87,
+        "word_count": 67,
+        "unique_ratio": 0.597014925373134,
+        "avg_sent_len": 21.6666666666666,
+        "uh_count": 2,
+        "um_count": 1,
+        "repetition_count": 7,
+        "abandoned_structures": 3
+      }
+      "transcript_snippet": "mhm . &hm well she's &um spillin(g) the water from from it's it's runnin(g) over..."
+    }
+  agent: risk_calculator
+  dependencies: []
+  output_destination: output/risk_assessments/risk_assessment_{patientId}.json
+
+format_medical_news:
+  description: >
+    Transform medical research findings into professional, clinical-grade structured data for React-based NMS-Web components. Include:
+    - Clinical significance and practice implications
+    - Evidence strength indicators (structured objects, not badges)
+    - Links to original sources
+    - Categorization by topic (diagnosis/treatment/research/guidelines)
+    
+    Maintain professional medical terminology appropriate for doctors and healthcare professionals.
+    
+    Input: Output from research_medical_news task
+
+  expected_output: >
+    Structured JSON array of medical news articles for React-based NMS-Web rendering:
+    [ 
+      {
+        "id": "med_news_001",
+        "title": "Article headline",
+        "summary": "2-3 sentence clinical summary",
+        "source": {
+          "name": "PubMed",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/...",
+          "favicon": "https://..."
+        }, 
+        "publishedDate": "2025-11-15T10:30:00Z",
+        "relevance": "Why this matters to healthcare professionals",
+        "evidenceLevel": {
+          "type": "peer-reviewed",
+          "badge": "Peer-Reviewed",
+          "color": "blue",
+          "priority": 1
+        },
+        "categories": ["diagnosis", "biomarkers"],
+        "readingTime": 5,
+        "keyTakeaways": [
+          "Key point 1 for clinicians",
+          "Key point 2 for clinicians"
+        ],
+        "fullText": "Complete article content or null if external link", 
+        "imageUrl": "https://...",
+        "clinicalImplications": "How this affects practice",
+        "studyDesign": "RCT|Meta-analysis|Cohort|Case-control|null"
+      }
+    ]
+    
+    Evidence level types: "peer-reviewed", "clinical-trial", "meta-analysis", "guideline", "news", "editorial"
+    
+    Category options: "diagnosis", "treatment", "research", "guidelines", "biomarkers", "neuroimaging", "prevention"
+    
+    Format: JSON array ready for React state management (Redux/Context) and component rendering (article cards, filters, sorting)
+    
+  agent: formatter # That defined the workflow
+  dependencies: [research_medical_news]  # That defined the workflow
+
+format_patient_news:
+  description: >
+    Transform patient-focused news into compassionate, accessible structured data for 
+    native Android NMS-Mobile app (Java/Kotlin). Ensure:
+    - Plain language (6th-8th grade reading level)
+    - Hopeful, empowering tone
+    - Clear actionable takeaways
+    - Structured data for easy mobile rendering
+    - Warm, supportive language
+    
+    Avoid medical jargon; when technical terms are necessary, provide simple explanations in parentheses.
+    
+    Output structured JSON optimized for parsing in Android.
+    
+    Input: Output from research_patient_news task
+    
+  expected_output: >
+    Structured JSON array of patient news for native Android rendering:
+    [
+      {
+        "id": "patient_news_001",
+        "title": "Short, engaging headline",
+        "summary": "2-3 sentences in plain language",
+        "source": {
+          "name": "Alzheimer's Society",
+          "url": "https://..."
+        },
+        "publishedDate": "2025-11-15T10:30:00Z",
+        "actionableTip": "What readers can do with this information",
+        "tone": "hopeful",
+        "category": "lifestyle-tips",
+        "iconResource": "ic_heart",
+        "iconColor": "#FF6B6B",
+        "readingTime": 3,
+        "whatThisMeans": "Patient-friendly explanation section",
+        "imageUrl": "https://...",
+        "tags": ["exercise", "memory", "wellness"]
+      }
+    ]
+    
+    Tone options: "hopeful", "practical", "supportive", "encouraging"
+    
+    Category options: "lifestyle-tips", "support-resources", "patient-stories", "caregiver-advice", "treatments", "community-events"
+    
+    Icon resource names (for Android drawable resources): "ic_heart", "ic_lightbulb", "ic_people", "ic_book", "ic_activity", "ic_message", "ic_shield", "ic_star"
+    
+    Format: JSON array ready for Android rendering:
+    - Field names use camelCase for Java/Kotlin conventions
+    - All dates in ISO 8601 format for easy parsing with SimpleDateFormat
+    - Icon resources reference Android drawable names (R.drawable.ic_*)
+    - Color strings in hex format for Color.parseColor()
+  
+  agent: formatter
+  dependencies: [research_patient_news]
+
+
+format_risk_report:
+  description: >
+    Create TWO versions of the LLM-generated risk assessment report, both as 
+    structured JSON optimized for React Web and native Android:
+    
+    VERSION 1 - NMS-Mobile (Patient View - Native Android):
+    - Compassionate, non-alarming language
+    - Visual risk indicator data (color codes in hex, drawable resource names)
+    - Simple explanations: "What does this mean?"
+    - Focus on top 3 most actionable factors
+    - Actionable next steps and lifestyle recommendations
+    - Encouragement and support resources
+    - Avoid overwhelming technical details
+    - Optimized for RecyclerView/CardView components
+
+    VERSION 2 - NMS-Web (Clinical View - React):
+    - Detailed risk breakdown with all 5 factors
+    - LLM reasoning and confidence level
+    - Linguistic annotation insights (MORPH_PAR, GRA_PAR patterns)
+    - Data quality indicators (which sources were available)
+    - Comparison metrics (how patient compares to risk baselines)
+    - All contributing and protective factors with impact levels
+    - Clinical recommendations for follow-up
+    - Technical details available for review
+    - Optimized for React dashboard/table components
+    
+    Input: Output from calculate_dementia_risk task (LLM-generated assessment)
+    
+  expected_output: >
+    A dual-format JSON object for React Web & native Android rendering:
+    {
+      "mobileReport": {
+        "riskLevel": "high",
+        "visualIndicator": {
+          "colorHex": "#EF4444",
+          "backgroundColorHex": "#FEE2E2",
+          "iconResource": "ic_alert_circle",
+          "label": "High Risk"
+        },
+        "riskScoreDisplay": "Your speech assessment shows some important patterns to discuss with your doctor",
+        "friendlyExplanation": "Based on your speech recording, we noticed some patterns in how you communicate that may be worth monitoring.",
+        "topFactors": [
+          {
+            "factor": "Speech Fluency Patterns",
+            "whatItMeans": "Sometimes you repeated words or phrases while speaking",
+            "whatYouCanDo": "This is worth mentioning to your doctor - it can have many causes",
+            "iconResource": "ic_message"
+          },
+          {
+            "factor": "Sentence Completion",
+            "whatItMeans": "There were a few times when sentences trailed off without finishing",
+            "whatYouCanDo": "Practice describing pictures or telling stories to keep language skills active",
+            "iconResource": "ic_book"
+          },
+          {
+            "factor": "Word Variety",
+            "whatItMeans": "You used some words more often than expected",
+            "whatYouCanDo": "Reading books and doing crossword puzzles can help maintain vocabulary",
+            "iconResource": "ic_lightbulb"
+          }
+        ],
+        "positiveNote": "You completed the full recording and stayed focused on the task, which shows good engagement!",
+        "nextSteps": [
+          "Share these results with your doctor",
+          "This is a screening tool, not a diagnosis",
+          "Keep your mind active with reading and conversations",
+          "Stay socially connected with friends and family"
+        ],
+        "supportResources": [
+          {
+            "name": "Alzheimer's Society Support Line",
+            "description": "24/7 support and guidance",
+            "link": "https://www.alzheimers.org.uk/get-support",
+            "iconResource": "ic_phone"
+          },
+          {
+            "name": "Memory Cafes Near You",
+            "description": "Social support groups in your area",
+            "link": "https://www.alzheimers.org.uk/get-support/your-support-services/memory-cafes",
+            "iconResource": "ic_people"
+          }
+        ],
+        "encouragement": "Remember: This screening looks at speech patterns only. Many factors affect how we speak, including stress, fatigue, or just having an off day. Always discuss results with a healthcare professional."
+      },
+      "webReport": {
+        "riskScore": "78/100",
+        "confidenceLevel": "High",
+        "riskLevel": "High",
+        "clinicalSummary": "Patient presents with multiple severe linguistic markers indicative of language production deficits consistent with cognitive decline. Analysis reveals pervasive word/phrase repetitions (7 instances), abandoned sentence structures (3), reduced lexical diversity (60% unique ratio), and simplified morphological complexity. Grammatical annotation shows fragmented utterance structure with incomplete dependency chains. Pattern suggests moderate-stage impairment affecting executive language functions.",
+        "linguisticAnalysisSummary": {
+          "parObservations": "Transcript shows: repetitions ('from from', 'it's it's', 'are are', 'he's he's he's'), abandoned structures ('mother is &uh the water is and his chair is...'), phonological simplification (g-dropping in 'spillin(g)', 'runnin(g)'), moderate filler use (3 instances)",
+          "morphParPatterns": "Predominantly simple present participles (part|VERB-PRESP); limited morphological diversity; repetitive part-of-speech sequences; heavy reliance on aux|be + participle structures; few complex derivational forms",
+          "graParStructure": "Multiple INCROOT markers indicating utterance fragmentation; incomplete dependency chains; broken syntactic structures; limited complex subordination; predominantly simple SUBJ-AUX-OBJ patterns with interruptions"
+        },
+        "dataQuality": {
+          "speechRecordingComplete": true,
+          "parTranscriptionQuality": "good",
+          "morphAnnotationComplete": true,
+          "graAnnotationComplete": true,
+          "featureExtractionSuccessful": true,
+          "overallConfidence": "high"
+        },
+        "speechBasedContributingFactors": [
+          {
+            "rank": 1,
+            "feature": "Severe word and phrase repetitions",
+            "metric": "7 repetition instances in 67 words (10.4% repetition rate)",
+            "impact": "very-high",
+            "transcriptEvidence": "PAR shows: 'from from', 'it's it's', 'the the', 'are are', 'he is he's he's'",
+            "linguisticAnnotation": "MORPH_PAR shows repeated determiners and pronouns without added information",
+            "clinicalNote": "Perseverative speech patterns indicate motor planning or executive control deficits",
+            "explanation": "Excessive within-utterance repetitions indicate difficulties in fluent language production, a characteristic marker of language impairment in dementia. The repetitions occur across multiple word classes suggesting a systemic production deficit."
+          },
+          {
+            "rank": 2,
+            "feature": "Incomplete and abandoned sentence structures",
+            "metric": "Multiple fragmentary utterances visible in PAR and GRA_PAR",
+            "impact": "very-high",
+            "transcriptEvidence": "PAR: 'and the mother is &uh the water is and his chair is slippin(g) out from' - three abandoned sentence starts",
+            "linguisticAnnotation": "GRA_PAR shows multiple INCROOT markers indicating fragmented, non-cohesive utterance structure; broken dependency chains",
+            "clinicalNote": "Difficulty maintaining syntactic planning across utterance boundaries",
+            "explanation": "Patient repeatedly initiates sentences but fails to complete them, instead restarting with new subjects. This pattern indicates difficulty maintaining sentence-level organization."
+          },
+          {
+            "rank": 3,
+            "feature": "Reduced morphological complexity",
+            "metric": "MORPH_PAR analysis shows predominance of basic present participles (PRESP)",
+            "impact": "high",
+            "transcriptEvidence": "PAR consistently uses simplified -in(g) forms: 'spillin(g)', 'runnin(g)', 'tiltin(g)', 'slippin(g)' with g-dropping",
+            "linguisticAnnotation": "MORPH_PAR: limited to progressive aspect; few complex morphological forms; aux|be + part|VERB pattern predominates",
+            "clinicalNote": "Simplified morphology suggests reduced linguistic flexibility",
+            "explanation": "Patient demonstrates reduced morphological diversity, relying heavily on simple present progressive constructions with phonological simplification."
+          },
+          {
+            "rank": 4,
+            "feature": "Low vocabulary diversity",
+            "metric": "unique_ratio: 0.597 (60% unique words; typical = 75-85%)",
+            "impact": "high",
+            "transcriptEvidence": "PAR shows repeated use of basic verbs and determiners; limited vocabulary range",
+            "linguisticAnnotation": "MORPH_PAR shows repetitive part-of-speech patterns: multiple instances of 'det:art|the', 'pro:sub|he', 'aux|be'",
+            "clinicalNote": "Lexical retrieval difficulties evident",
+            "explanation": "Only 60% vocabulary diversity indicates significant word repetition and limited lexical access. Combined with modest word count, suggests difficulty accessing varied vocabulary."
+          },
+          {
+            "rank": 5,
+            "feature": "Filler words and hesitation markers",
+            "metric": "uh_count: 2, um_count: 1, plus &hm markers; 3 total in 67 words",
+            "impact": "moderate-high",
+            "transcriptEvidence": "PAR: '&hm well she's &um spillin(g)', '&uh getting the jam', '&uh the water is'",
+            "linguisticAnnotation": "MORPH_PAR tags these as co|mhm, co|well (coordinators/hesitations) interrupting sentence flow",
+            "clinicalNote": "Placement before key content words suggests word-finding difficulties",
+            "explanation": "While filler count is moderate, their placement combined with repetitions and abandonments indicates broader language production challenges."
+          }
+        ],
+        "protectiveSpeechPatterns": [
+          {
+            "feature": "Adequate speech productivity",
+            "metric": "word_count: 67 words; avg_sent_len: 21.67 words",
+            "benefit": "low-moderate",
+            "transcriptEvidence": "Patient produced sufficient verbal output to describe picture content despite difficulties",
+            "linguisticAnnotation": "GRA_PAR shows some complex dependency structures attempted",
+            "clinicalNote": "Maintained task engagement throughout recording period"
+          },
+          {
+            "feature": "Appropriate morphological forms when produced",
+            "metric": "Present participles correctly formed (despite g-dropping)",
+            "benefit": "low",
+            "transcriptEvidence": "PAR: 'spillin(g)', 'runnin(g)', 'getting', 'trying' - correct verb forms",
+            "linguisticAnnotation": "MORPH_PAR shows correct part|VERB-PRESP structures; grammatical forms maintained",
+            "clinicalNote": "G-dropping is phonological variation, not grammatical error"
+          }
+        ],
+        "llmReasoning": "Speech analysis reveals multiple severe linguistic markers consistent with significant cognitive decline affecting language production. The transcript shows a pattern of repetitions ('from from', 'it's it's', 'are are', 'he's he's he's'), abandoned sentence structures, and limited lexical diversity (60% unique ratio). The morphological annotation confirms reduced complexity with predominantly simple progressive verb forms and repetitive part-of-speech patterns. The grammatical structure shows fragmented utterances with multiple incomplete dependency chains. While the patient maintains task engagement and adequate speech quantity, the quality markers—particularly the severe repetitions and abandoned structures—indicate substantial language production deficits characteristic of moderate-stage dementia affecting Broca's area and executive language functions.",
+        "clinicalRecommendations": [
+          "Recommend comprehensive neuropsychological evaluation focusing on language domains",
+          "Consider referral to speech-language pathologist for detailed language assessment",
+          "Baseline structural neuroimaging if not recently completed",
+          "Follow-up speech assessment in 6 months to track linguistic changes",
+          "Monitor for progression of word-finding difficulties in clinical interactions",
+          "Consider cognitive intervention programs targeting language preservation"
+        ],
+        "comparisonData": {
+          "fillerWordBaseline": "5-8 fillers per 150 words (typical)",
+          "patientFillerCount": "3 fillers per 67 words (moderate elevation)",
+          "uniqueRatioBaseline": "0.75-0.85 (typical)",
+          "patientUniqueRatio": "0.60 (significantly below normal)",
+          "repetitionBaseline": "1-2 per 100 words (typical)",
+          "patientRepetitionRate": "7 per 67 words (10.4% - severely elevated)"
+        },
+        "rawSpeechFeatures": {
+          "par": "mhm . &hm well she's &um spillin(g) the water from from it's it's runnin(g) over rather...",
+          "parLength": 67,
+          "morphParTokens": 89,
+          "graParDependencies": 87,
+          "wordCount": 67,
+          "uniqueRatio": 0.597014925373134,
+          "avgSentLen": 21.6666666666666,
+          "uhCount": 2,
+          "umCount": 1,
+          "repetitionCount": 7,
+          "abandonedStructures": 3
+        },
+        "rawLlmOutputLink": "/api/risk-assessments/P12345/raw-llm-response",
+        "assessmentMetadata": {
+          "assessmentId": "assessment_12345",
+          "patientId": "P12345",
+          "timestamp": "2025-11-19T14:30:00Z",
+          "llmModel": "llama2",
+          "processingTime": 3.45,
+          "dataSource": "PAR_transcript_with_MORPH_and_GRA_annotations"
+        }
+      }
+    }
+
+  agent: formatter
+  dependencies: [calculate_dementia_risk]
+  # output_destination: output/patient_reports/risk_assessment_report_{patientId}.json

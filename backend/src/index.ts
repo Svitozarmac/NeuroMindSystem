@@ -4,12 +4,15 @@
  */
 
 import express from 'express';
+import admin from 'firebase-admin';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { db } from './firebase' // Backend Firebase setup
 import aiRoutes from './routes/ai.js';
+import newsRoutes from './routes/news';
 
 // Get current file directory (for ESM modules)
 const __filename = fileURLToPath(import.meta.url);
@@ -31,6 +34,12 @@ console.log('Environment check:', {
   openAIKeyLength: process.env.OPENAI_API_KEY?.length || 0,
   openAIKeyPrefix: process.env.OPENAI_API_KEY?.substring(0, 7) || 'none'
 });
+
+// Initialize Firebase Admin SDK
+admin.initializeApp({
+  credential: admin.credential.applicationDefault()
+});
+
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3001', 10);
@@ -76,15 +85,14 @@ app.use((req, res) => {
 
 // Start server
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Backend API server running on http://localhost:${PORT}`);
-  console.log(`📡 Frontend URL: ${FRONTEND_URL}`);
-  console.log(`🔑 OpenAI API key: ${process.env.OPENAI_API_KEY ? '✅ Configured' : '❌ Missing'}`);
-  console.log(`✅ Server is listening on port ${PORT}`);
+  console.log(`Backend API server running on http://localhost:${PORT}`);
+  console.log(`Frontend URL: ${FRONTEND_URL}`);
+  console.log(`Server is listening on port ${PORT}`);
 }).on('error', (err: NodeJS.ErrnoException) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`❌ Port ${PORT} is already in use. Please stop the other process or change PORT in .env`);
+    console.error(`Port ${PORT} is already in use. Please stop the other process or change PORT in .env`);
   } else {
-    console.error(`❌ Server error: ${err.message}`);
+    console.error(`Server error: ${err.message}`);
   }
   process.exit(1);
 });
